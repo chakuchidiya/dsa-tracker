@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Striver A2Z DSA Tracker</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #0D2137; --blue: #1E3A5F; --accent: #FF6B35; --gold: #F59E0B;
+    --easy: #D1FAE5; --easy-t: #065F46;
+    --medium: #FEF3C7; --medium-t: #92400E;
+    --hard: #FEE2E2; --hard-t: #991B1B;
+    --done-bg: #DCFCE7; --done-t: #166534;
+    --bg: #F8FAFC; --surface: #FFFFFF; --border: #E2E8F0;
+    --text: #1E293B; --muted: #64748B; --faint: #94A3B8;
+    --radius: 8px; --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0F172A; --surface: #1E293B; --border: #334155;
+      --text: #F1F5F9; --muted: #94A3B8; --faint: #475569;
+      --easy: #052E16; --easy-t: #86EFAC;
+      --medium: #431407; --medium-t: #FCD34D;
+      --hard: #450A0A; --hard-t: #FCA5A5;
+    }
+  }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ── SETUP SCREEN ── */
+  #setup-screen {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: var(--navy); padding: 20px;
+  }
+  .setup-card {
+    background: var(--surface); border-radius: var(--radius-lg); padding: 36px 32px;
+    max-width: 480px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .setup-card h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
+  .setup-card p { font-size: 13px; color: var(--muted); margin-bottom: 24px; line-height: 1.6; }
+  .setup-steps { counter-reset: step; margin-bottom: 24px; }
+  .step { display: flex; gap: 12px; margin-bottom: 16px; align-items: flex-start; }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff;
+    font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+  }
+  .step-text { font-size: 13px; color: var(--text); line-height: 1.6; }
+  .step-text a { color: var(--accent); }
+  .step-text code { background: var(--bg); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .input-group { margin-bottom: 14px; }
+  .input-group label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .input-group input {
+    width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: var(--radius);
+    font-size: 13px; background: var(--bg); color: var(--text); outline: none; font-family: monospace;
+  }
+  .input-group input:focus { border-color: var(--accent); }
+  .input-group small { font-size: 11px; color: var(--faint); margin-top: 4px; display: block; }
+  .btn-primary {
+    width: 100%; padding: 12px; background: var(--accent); color: #fff; border: none;
+    border-radius: var(--radius); font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+  .setup-err { font-size: 12px; color: #EF4444; margin-top: 8px; display: none; }
+
+  /* ── MAIN APP ── */
+  #app-screen { display: none; }
+  .topbar {
+    background: var(--navy); color: #fff; padding: 12px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-left h1 { font-size: 15px; font-weight: 600; }
+  .topbar-left small { font-size: 10px; color: rgba(255,255,255,0.5); }
+  .stats { display: flex; gap: 16px; }
+  .stat { text-align: center; }
+  .stat-n { font-size: 18px; font-weight: 700; color: var(--gold); }
+  .stat-l { font-size: 10px; color: rgba(255,255,255,0.5); }
+  .topbar-actions { display: flex; gap: 8px; align-items: center; }
+  .sync-status { font-size: 11px; padding: 4px 10px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.7); }
+  .sync-status.syncing { color: var(--gold); border-color: var(--gold); }
+  .sync-status.saved { color: #86EFAC; border-color: #86EFAC; }
+  .sync-status.err { color: #FCA5A5; border-color: #FCA5A5; }
+  .tbtn {
+    padding: 5px 12px; border-radius: var(--radius); border: 1px solid rgba(255,255,255,0.25);
+    background: transparent; color: #fff; font-size: 12px; cursor: pointer;
+  }
+  .tbtn:hover { background: rgba(255,255,255,0.1); }
+  .tbtn.danger { border-color: #EF4444; color: #FCA5A5; }
+  .progress-bar { height: 3px; background: #1E3A5F; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #10B981, #34D399); transition: width 0.5s; }
+  .controls {
+    display: flex; gap: 8px; padding: 10px 16px; flex-wrap: wrap; align-items: center;
+    background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 53px; z-index: 40;
+  }
+  .controls select {
+    font-size: 12px; padding: 5px 9px; border-radius: var(--radius); border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); cursor: pointer;
+  }
+  .ctrl-btn {
+    font-size: 12px; padding: 5px 11px; border-radius: var(--radius); border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); cursor: pointer;
+  }
+  .ctrl-btn:hover { background: var(--border); }
+  .ctrl-btn.accent { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  .ctrl-btn.accent:hover { opacity: 0.88; }
+  .col-hdr {
+    display: grid; grid-template-columns: 42px 1fr 110px 80px 90px 80px;
+    padding: 5px 16px; background: var(--navy);
+    color: rgba(255,255,255,0.6); font-size: 10px; letter-spacing: 0.6px; text-transform: uppercase;
+  }
+  .col-hdr span { padding: 0 4px; }
+  #list { padding-bottom: 60px; }
+  .day-block { border-bottom: 1px solid var(--border); }
+  .day-header {
+    display: flex; align-items: center; gap: 8px; padding: 8px 16px;
+    background: var(--surface); cursor: pointer; user-select: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .day-header:hover { background: var(--bg); }
+  .day-label { font-size: 13px; font-weight: 600; flex: 1; }
+  .day-date { font-size: 11px; color: var(--muted); }
+  .day-cnt { font-size: 11px; color: var(--faint); }
+  .chip { font-size: 10px; padding: 2px 7px; border-radius: 99px; font-weight: 600; }
+  .ce { background: var(--easy); color: var(--easy-t); }
+  .cm { background: var(--medium); color: var(--medium-t); }
+  .ch { background: var(--hard); color: var(--hard-t); }
+  .cd { background: var(--done-bg); color: var(--done-t); }
+  .day-toggle { font-size: 11px; color: var(--faint); width: 16px; text-align: center; }
+  .day-body { display: none; }
+  .day-body.open { display: block; }
+  .prob-row {
+    display: grid; grid-template-columns: 42px 1fr 110px 80px 90px 80px;
+    align-items: center; padding: 0 16px; min-height: 40px;
+    border-bottom: 1px solid var(--border); transition: background 0.1s;
+  }
+  .prob-row:hover { background: var(--bg); }
+  .prob-row.is-done { opacity: 0.5; }
+  .pn { font-size: 11px; color: var(--faint); text-align: center; }
+  .pname { font-size: 12px; padding: 7px 5px; line-height: 1.4; }
+  .pname a { color: var(--text); text-decoration: none; }
+  .pname a:hover { color: var(--accent); text-decoration: underline; }
+  .lc-tag { font-size: 9px; color: var(--accent); margin-left: 3px; font-weight: 700; }
+  .ptopic { font-size: 10px; color: var(--muted); padding: 0 4px; }
+  .pdiff span { font-size: 10px; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+  .pstatus select {
+    font-size: 11px; padding: 3px 6px; border-radius: var(--radius); border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); width: 100%; cursor: pointer;
+  }
+  .pacts { display: flex; gap: 3px; }
+  .ibtn {
+    background: none; border: 1px solid var(--border); border-radius: var(--radius);
+    cursor: pointer; padding: 2px 7px; font-size: 10px; color: var(--muted);
+  }
+  .ibtn:hover { background: var(--border); color: var(--text); }
+  .empty { padding: 40px; text-align: center; color: var(--faint); font-size: 14px; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--navy); color: #fff;
+    padding: 10px 16px; border-radius: var(--radius); font-size: 13px; z-index: 9999;
+    display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.3); max-width: 320px;
+  }
+
+  /* ── MOBILE ── */
+  @media (max-width: 640px) {
+    .col-hdr, .prob-row { grid-template-columns: 32px 1fr 70px 68px; }
+    .col-hdr span:nth-child(3), .prob-row .ptopic,
+    .col-hdr span:nth-child(6), .prob-row .pacts { display: none; }
+    .stats { gap: 10px; }
+    .stat-n { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ SETUP SCREEN ══════════════════════════════════════════════════════ -->
+<div id="setup-screen">
+  <div class="setup-card">
+    <h1>🎯 DSA Tracker Setup</h1>
+    <p>Your progress syncs to a private GitHub Gist — works on any device, always saved.</p>
+
+    <div class="setup-steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-text">
+          Go to <a href="https://github.com/settings/tokens/new" target="_blank">github.com/settings/tokens</a> → Generate new token (classic) → check only the <code>gist</code> scope → copy the token.
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-text">
+          Paste it below. Leave Gist ID empty the first time — one will be created automatically.
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-text">
+          After first save, copy the Gist ID shown and paste it back here for future logins.
+        </div>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>GitHub Token</label>
+      <input type="password" id="inp-token" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"/>
+      <small>Stored only in your browser's localStorage. Never sent anywhere except GitHub.</small>
+    </div>
+    <div class="input-group">
+      <label>Gist ID <span style="font-weight:400;color:var(--faint)">(leave empty on first use)</span></label>
+      <input type="text" id="inp-gist" placeholder="e.g. a1b2c3d4e5f6..."/>
+    </div>
+    <button class="btn-primary" onclick="handleSetup()">Connect &amp; Start Tracking →</button>
+    <div class="setup-err" id="setup-err"></div>
+  </div>
+</div>
+
+<!-- ══ MAIN APP ══════════════════════════════════════════════════════════ -->
+<div id="app-screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <small>STRIVER A2Z — 451 PROBLEMS</small>
+      <h1>Morgan Stanley DSA Tracker</h1>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-n" id="s-done">0</div><div class="stat-l">done</div></div>
+      <div class="stat"><div class="stat-n" id="s-left">451</div><div class="stat-l">left</div></div>
+      <div class="stat"><div class="stat-n" id="s-days">—</div><div class="stat-l">days left</div></div>
+      <div class="stat"><div class="stat-n" id="s-pct">0%</div><div class="stat-l">complete</div></div>
+    </div>
+    <div class="topbar-actions">
+      <span class="sync-status" id="sync-status">synced</span>
+      <button class="tbtn" onclick="forcSync()">↑ Save now</button>
+      <button class="tbtn danger" onclick="logout()">Disconnect</button>
+    </div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+
+  <div class="controls">
+    <select id="fd" onchange="render()">
+      <option value="">All difficulties</option>
+      <option value="Easy">Easy (132)</option>
+      <option value="Medium">Medium (183)</option>
+      <option value="Hard">Hard (136)</option>
+    </select>
+    <select id="fs" onchange="render()">
+      <option value="">All statuses</option>
+      <option value="To-Do">To-Do</option>
+      <option value="Solving">Solving</option>
+      <option value="Done">Done</option>
+      <option value="Revisit">Revisit</option>
+    </select>
+    <select id="ft" onchange="render()">
+      <option value="">All topics</option>
+    </select>
+    <div style="margin-left:auto;display:flex;gap:6px;">
+      <button class="ctrl-btn" onclick="expandAll()">Expand all</button>
+      <button class="ctrl-btn" onclick="collapseAll()">Collapse all</button>
+      <button class="ctrl-btn accent" onclick="shiftUnfinished()">Shift unfinished to tomorrow ↓</button>
+    </div>
+  </div>
+
+  <div class="col-hdr">
+    <span>#</span><span>Problem</span><span>Topic</span><span>Difficulty</span><span>Status</span><span>Actions</span>
+  </div>
+  <div id="list"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// PROBLEM DATA — All 451 Striver A2Z problems
+// Format: [topic, name, difficulty, leetcode_number]
+// ═══════════════════════════════════════════════════════════════════
+const RAW = [
+  // 1. Learn the Basics (31)
+  ["Basics","User Input / Output","Easy",""],
+  ["Basics","Data Types","Easy",""],
+  ["Basics","If Else statements","Easy",""],
+  ["Basics","Switch Statement","Easy",""],
+  ["Basics","What are arrays, strings?","Easy",""],
+  ["Basics","For loops","Easy",""],
+  ["Basics","While loops","Easy",""],
+  ["Basics","Functions (Pass by Value, Reference)","Easy",""],
+  ["Basics","Time Complexity (Big O Notation)","Easy",""],
+  ["Basics","Space Complexity","Easy",""],
+  ["Basics","Count Digits","Easy",""],
+  ["Basics","Reverse a Number","Easy",""],
+  ["Basics","Check Palindrome","Easy",""],
+  ["Basics","GCD / HCF","Easy",""],
+  ["Basics","Armstrong Numbers","Easy",""],
+  ["Basics","Print all Divisors","Easy",""],
+  ["Basics","Check for Prime","Easy",""],
+  ["Basics","Print 1 to N (Recursion)","Easy",""],
+  ["Basics","Print N to 1 (Recursion)","Easy",""],
+  ["Basics","Sum of first N numbers","Easy",""],
+  ["Basics","Factorial of N","Easy",""],
+  ["Basics","Reverse an array","Easy",""],
+  ["Basics","Check if array is sorted","Easy",""],
+  ["Basics","Pattern 1 – Rectangle","Easy",""],
+  ["Basics","Pattern 2 – Right Triangle","Easy",""],
+  ["Basics","Pattern 3 – Right Triangle (numbers)","Easy",""],
+  ["Basics","Pattern 4 – Inverted Right Triangle","Easy",""],
+  ["Basics","Pattern 5 – Pyramid","Easy",""],
+  ["Basics","Pattern 6 – Inverted Pyramid","Easy",""],
+  ["Basics","Pattern 7 – Diamond","Easy",""],
+  ["Basics","Pattern 8 – Butterfly","Easy",""],
+  // 2. Sorting (7)
+  ["Sorting","Selection Sort","Easy",""],
+  ["Sorting","Bubble Sort","Easy",""],
+  ["Sorting","Insertion Sort","Easy",""],
+  ["Sorting","Merge Sort","Medium",""],
+  ["Sorting","Recursive Bubble Sort","Easy",""],
+  ["Sorting","Recursive Insertion Sort","Easy",""],
+  ["Sorting","Quick Sort","Medium",""],
+  // 3. Arrays (40)
+  ["Arrays","Largest Element in Array","Easy","2703"],
+  ["Arrays","Second Largest Element","Easy",""],
+  ["Arrays","Check if Sorted","Easy","1752"],
+  ["Arrays","Remove Duplicates from Sorted Array","Easy","26"],
+  ["Arrays","Left Rotate Array by One","Easy",""],
+  ["Arrays","Left Rotate Array by K places","Medium","189"],
+  ["Arrays","Move Zeros to End","Easy","283"],
+  ["Arrays","Linear Search","Easy",""],
+  ["Arrays","Find Union of Sorted Arrays","Medium",""],
+  ["Arrays","Find Missing Number","Easy","268"],
+  ["Arrays","Max Consecutive Ones","Easy","485"],
+  ["Arrays","Find Number Appearing Once","Easy","136"],
+  ["Arrays","Longest Subarray with given Sum (positives)","Medium",""],
+  ["Arrays","Two Sum","Easy","1"],
+  ["Arrays","Sort Array of 0s 1s 2s","Medium","75"],
+  ["Arrays","Majority Element (>n/2)","Easy","169"],
+  ["Arrays","Kadane's Algorithm – Max Subarray Sum","Medium","53"],
+  ["Arrays","Print Subarray with Max Sum","Medium",""],
+  ["Arrays","Stock Buy and Sell","Easy","121"],
+  ["Arrays","Rearrange Array Elements by Sign","Medium","2149"],
+  ["Arrays","Next Permutation","Medium","31"],
+  ["Arrays","Leaders in an Array","Easy",""],
+  ["Arrays","Longest Consecutive Sequence","Medium","128"],
+  ["Arrays","Set Matrix Zeroes","Medium","73"],
+  ["Arrays","Rotate Matrix 90 Degrees","Medium","48"],
+  ["Arrays","Print Matrix Spirally","Medium","54"],
+  ["Arrays","Count Subarrays with given XOR","Hard",""],
+  ["Arrays","Merge Overlapping Intervals","Medium","56"],
+  ["Arrays","Merge Two Sorted Arrays Without Extra Space","Hard","88"],
+  ["Arrays","Find Duplicate in Array","Medium","287"],
+  ["Arrays","Count Inversions","Hard",""],
+  ["Arrays","Reverse Pairs","Hard","493"],
+  ["Arrays","Maximum Product Subarray","Medium","152"],
+  ["Arrays","3Sum","Medium","15"],
+  ["Arrays","4Sum","Medium","18"],
+  ["Arrays","Largest Subarray with 0 Sum","Medium",""],
+  ["Arrays","Count Subarrays with given Sum","Medium","560"],
+  ["Arrays","Pascal's Triangle","Easy","118"],
+  ["Arrays","Majority Element (>n/3)","Medium","229"],
+  ["Arrays","Grid Unique Paths","Medium","62"],
+  // 4. Binary Search (32)
+  ["Binary Search","Binary Search","Easy","704"],
+  ["Binary Search","Implement Lower Bound","Easy",""],
+  ["Binary Search","Implement Upper Bound","Easy",""],
+  ["Binary Search","Search Insert Position","Easy","35"],
+  ["Binary Search","Floor/Ceil in Sorted Array","Easy",""],
+  ["Binary Search","First & Last Occurrence","Easy","34"],
+  ["Binary Search","Count occurrences in sorted array","Easy",""],
+  ["Binary Search","Search in Rotated Sorted Array I","Medium","33"],
+  ["Binary Search","Search in Rotated Sorted Array II","Medium","81"],
+  ["Binary Search","Find Min in Rotated Sorted Array","Medium","153"],
+  ["Binary Search","Find out how many times array is rotated","Medium",""],
+  ["Binary Search","Single Element in Sorted Array","Medium","540"],
+  ["Binary Search","Find peak element","Medium","162"],
+  ["Binary Search","Square Root using BS","Easy","69"],
+  ["Binary Search","Find Nth Root of a number","Medium",""],
+  ["Binary Search","Koko Eating Bananas","Medium","875"],
+  ["Binary Search","Minimum days to make M bouquets","Medium","1482"],
+  ["Binary Search","Find Smallest Divisor","Medium","1283"],
+  ["Binary Search","Capacity to Ship Packages in D days","Medium","1011"],
+  ["Binary Search","Kth Missing Positive Number","Easy","1539"],
+  ["Binary Search","Aggressive Cows","Hard",""],
+  ["Binary Search","Book Allocation Problem","Hard",""],
+  ["Binary Search","Split Array - Largest Sum","Hard","410"],
+  ["Binary Search","Painter's Partition","Hard",""],
+  ["Binary Search","Minimize Max Distance to Gas Station","Hard",""],
+  ["Binary Search","Median of Two Sorted Arrays","Hard","4"],
+  ["Binary Search","Kth element of two sorted arrays","Hard",""],
+  ["Binary Search","Row with max 1s","Easy",""],
+  ["Binary Search","Search in a 2D Matrix","Medium","74"],
+  ["Binary Search","Search in Row and Column sorted Matrix","Medium","240"],
+  ["Binary Search","Find Peak Element (2D)","Hard","1901"],
+  ["Binary Search","Matrix Median","Hard",""],
+  // 5. Strings Basic & Medium (15)
+  ["Strings","Remove Outermost Parentheses","Easy","1021"],
+  ["Strings","Reverse Words in a String","Medium","151"],
+  ["Strings","Largest Odd Number in String","Easy","1903"],
+  ["Strings","Longest Common Prefix","Easy","14"],
+  ["Strings","Isomorphic Strings","Easy","205"],
+  ["Strings","Check whether two strings are anagram","Easy","242"],
+  ["Strings","Sort Characters by Frequency","Medium","451"],
+  ["Strings","Maximum Nesting Depth of Parentheses","Easy","1614"],
+  ["Strings","Roman to Integer","Easy","13"],
+  ["Strings","Integer to Roman","Medium","12"],
+  ["Strings","String to Integer (atoi)","Medium","8"],
+  ["Strings","Count Number of Substrings","Medium",""],
+  ["Strings","Longest Palindromic Substring","Medium","5"],
+  ["Strings","Sum of Beauty of all Substrings","Medium","1781"],
+  ["Strings","Minimum Add to Make Parentheses Valid","Medium","921"],
+  // 6. Linked List (31)
+  ["Linked List","Linked List Basics – Introduction","Easy",""],
+  ["Linked List","Inserting a Node in LL","Easy",""],
+  ["Linked List","Deleting a Node in LL","Easy",""],
+  ["Linked List","Find the Length of LL","Easy",""],
+  ["Linked List","Search an Element in LL","Easy",""],
+  ["Linked List","Doubly Linked List – Introduction","Easy",""],
+  ["Linked List","Insert at beginning of DLL","Easy",""],
+  ["Linked List","Delete Last Node of DLL","Easy",""],
+  ["Linked List","Reverse a DLL","Easy",""],
+  ["Linked List","Middle of Linked List","Easy","876"],
+  ["Linked List","Reverse a Linked List","Easy","206"],
+  ["Linked List","Detect Loop in LL (Floyd)","Easy","141"],
+  ["Linked List","Find Starting Point of Loop","Medium","142"],
+  ["Linked List","Length of Loop in LL","Medium",""],
+  ["Linked List","Check if LL is Palindrome","Medium","234"],
+  ["Linked List","Seggregate Odd and Even nodes","Medium","328"],
+  ["Linked List","Remove Nth Node from End","Medium","19"],
+  ["Linked List","Delete the Middle Node","Medium","2095"],
+  ["Linked List","Sort a LL (merge sort)","Medium","148"],
+  ["Linked List","Sort LL of 0s, 1s and 2s","Medium",""],
+  ["Linked List","Find Intersection of Two LL","Easy","160"],
+  ["Linked List","Add 1 to a number represented as LL","Medium",""],
+  ["Linked List","Add Two Numbers represented as LL","Medium","2"],
+  ["Linked List","Reverse LL in groups of K","Medium","25"],
+  ["Linked List","Rotate a LL","Medium","61"],
+  ["Linked List","Flattening a LL","Hard",""],
+  ["Linked List","Clone a LL with random pointer","Medium","138"],
+  ["Linked List","Merge Two Sorted LL","Easy","21"],
+  ["Linked List","Merge K Sorted Lists","Hard","23"],
+  ["Linked List","Reverse Nodes in K group","Hard","25"],
+  ["Linked List","Trapping Rainwater","Hard","42"],
+  // 7. Recursion (25)
+  ["Recursion","Palindrome Check","Easy",""],
+  ["Recursion","Fibonacci Number","Easy","509"],
+  ["Recursion","Sum of digits","Easy",""],
+  ["Recursion","Reverse a string using recursion","Easy",""],
+  ["Recursion","Print 1 to N","Easy",""],
+  ["Recursion","Power (x, n)","Medium","50"],
+  ["Recursion","Count Good Numbers","Medium","1922"],
+  ["Recursion","Sort a Stack","Medium",""],
+  ["Recursion","Reverse a Stack","Medium",""],
+  ["Recursion","Kth Symbol in Grammar","Medium","779"],
+  ["Recursion","Generate Parentheses","Medium","22"],
+  ["Recursion","Subsets I","Medium","78"],
+  ["Recursion","Combination Sum I","Medium","39"],
+  ["Recursion","Combination Sum II","Medium","40"],
+  ["Recursion","Subset Sum II","Medium","90"],
+  ["Recursion","Permutations","Medium","46"],
+  ["Recursion","Word Search","Medium","79"],
+  ["Recursion","N-Queens","Hard","51"],
+  ["Recursion","Sudoku Solver","Hard","37"],
+  ["Recursion","M Coloring Problem","Hard",""],
+  ["Recursion","Rat in a Maze","Hard",""],
+  ["Recursion","Word Break II","Hard","140"],
+  ["Recursion","Expression Add Operators","Hard","282"],
+  ["Recursion","Palindrome Partitioning","Medium","131"],
+  ["Recursion","Combination Sum III","Medium","216"],
+  // 8. Bit Manipulation (18)
+  ["Bit Manipulation","Introduction to Bit Manipulation","Easy",""],
+  ["Bit Manipulation","Check if Kth Bit is Set","Easy",""],
+  ["Bit Manipulation","Odd or Even","Easy",""],
+  ["Bit Manipulation","Power of 2","Easy","231"],
+  ["Bit Manipulation","Count Set Bits","Easy","191"],
+  ["Bit Manipulation","Set/Clear/Toggle Kth Bit","Easy",""],
+  ["Bit Manipulation","Swap Two Numbers","Easy",""],
+  ["Bit Manipulation","Divide Two Integers","Medium","29"],
+  ["Bit Manipulation","Single Number I","Easy","136"],
+  ["Bit Manipulation","Single Number II","Medium","137"],
+  ["Bit Manipulation","Single Number III","Medium","260"],
+  ["Bit Manipulation","XOR of numbers in a range","Medium",""],
+  ["Bit Manipulation","Two numbers with odd occurrence","Medium",""],
+  ["Bit Manipulation","Power Set","Medium",""],
+  ["Bit Manipulation","Find XOR of all subsets","Easy",""],
+  ["Bit Manipulation","Minimum Bit Flips to Convert Number","Easy","2220"],
+  ["Bit Manipulation","Count Total Set Bits (1 to N)","Medium",""],
+  ["Bit Manipulation","Reverse Bits","Easy","190"],
+  // 9. Stack & Queue (30)
+  ["Stack & Queue","Implement Stack using Arrays","Easy",""],
+  ["Stack & Queue","Implement Queue using Arrays","Easy",""],
+  ["Stack & Queue","Implement Stack using Queue","Easy","225"],
+  ["Stack & Queue","Implement Queue using Stack","Easy","232"],
+  ["Stack & Queue","Check Valid Parentheses","Easy","20"],
+  ["Stack & Queue","Min Stack","Medium","155"],
+  ["Stack & Queue","Infix to Postfix Conversion","Medium",""],
+  ["Stack & Queue","Prefix to Infix Conversion","Medium",""],
+  ["Stack & Queue","Prefix to Postfix Conversion","Medium",""],
+  ["Stack & Queue","Postfix to Prefix Conversion","Medium",""],
+  ["Stack & Queue","Postfix to Infix","Medium",""],
+  ["Stack & Queue","Infix to Prefix","Medium",""],
+  ["Stack & Queue","Next Greater Element I","Easy","496"],
+  ["Stack & Queue","Next Greater Element II","Medium","503"],
+  ["Stack & Queue","Next Smaller Element","Medium",""],
+  ["Stack & Queue","Number of NGEs to the Right","Medium",""],
+  ["Stack & Queue","Trapping Rainwater","Hard","42"],
+  ["Stack & Queue","Sum of Subarray Minimums","Hard","907"],
+  ["Stack & Queue","Asteroid Collision","Medium","735"],
+  ["Stack & Queue","Sum of Subarray Ranges","Medium","2104"],
+  ["Stack & Queue","Remove K Digits","Medium","402"],
+  ["Stack & Queue","Largest Rectangle in Histogram","Hard","84"],
+  ["Stack & Queue","Maximal Rectangle","Hard","85"],
+  ["Stack & Queue","Sliding Window Maximum","Hard","239"],
+  ["Stack & Queue","Stock Span Problem","Medium","901"],
+  ["Stack & Queue","Daily Temperatures","Medium","739"],
+  ["Stack & Queue","LRU Cache","Medium","146"],
+  ["Stack & Queue","LFU Cache","Hard","460"],
+  ["Stack & Queue","Implement Stack using Linked List","Easy",""],
+  ["Stack & Queue","Implement Queue using Linked List","Easy",""],
+  // 10. Sliding Window (12)
+  ["Sliding Window","Longest Substring Without Repeating Characters","Medium","3"],
+  ["Sliding Window","Max Consecutive Ones III","Medium","1004"],
+  ["Sliding Window","Fruit Into Baskets","Medium","904"],
+  ["Sliding Window","Longest Repeating Character Replacement","Medium","424"],
+  ["Sliding Window","Binary Subarrays with Sum","Medium","930"],
+  ["Sliding Window","Count Number of Nice Subarrays","Medium","1248"],
+  ["Sliding Window","Number of Substrings Containing All Three Characters","Medium","1358"],
+  ["Sliding Window","Maximum Points from Cards","Medium","1423"],
+  ["Sliding Window","Longest Subarray with at most K Zeros","Medium",""],
+  ["Sliding Window","Minimum Window Substring","Hard","76"],
+  ["Sliding Window","Minimum Window Subsequence","Hard","727"],
+  ["Sliding Window","Subarrays with K Different Integers","Hard","992"],
+  // 11. Heaps (17)
+  ["Heaps","Heap Introduction","Easy",""],
+  ["Heaps","Heapify Algorithm","Easy",""],
+  ["Heaps","Heap Sort","Medium",""],
+  ["Heaps","Kth Largest Element in Array","Medium","215"],
+  ["Heaps","Kth Smallest Element","Medium",""],
+  ["Heaps","Sort K sorted array","Medium",""],
+  ["Heaps","Merge M sorted lists","Hard","23"],
+  ["Heaps","Replace elements by rank","Medium",""],
+  ["Heaps","Task Scheduler","Medium","621"],
+  ["Heaps","Hands of Straights","Medium","846"],
+  ["Heaps","Top K Frequent Elements","Medium","347"],
+  ["Heaps","Find Median from Data Stream","Hard","295"],
+  ["Heaps","K most frequent elements","Medium","692"],
+  ["Heaps","Twitter Design (Top K tweets)","Hard","355"],
+  ["Heaps","Maximum Sum Combination","Medium",""],
+  ["Heaps","Find K Closest Elements","Medium","658"],
+  ["Heaps","Smallest Range Covering K Lists","Hard","632"],
+  // 12. Greedy (15)
+  ["Greedy","Assign Cookies","Easy","455"],
+  ["Greedy","Fractional Knapsack","Medium",""],
+  ["Greedy","Greedy Algorithm to find Min coins","Easy",""],
+  ["Greedy","Lemonade Change","Easy","860"],
+  ["Greedy","Valid Parenthesis String","Medium","678"],
+  ["Greedy","N meetings in one room","Medium",""],
+  ["Greedy","Jump Game I","Medium","55"],
+  ["Greedy","Jump Game II","Medium","45"],
+  ["Greedy","Job Sequencing Problem","Medium",""],
+  ["Greedy","Candy","Hard","135"],
+  ["Greedy","Shortest Job First","Medium",""],
+  ["Greedy","Page Faults in LRU","Medium",""],
+  ["Greedy","Insert Interval","Medium","57"],
+  ["Greedy","Merge Intervals","Medium","56"],
+  ["Greedy","Non-overlapping Intervals","Medium","435"],
+  // 13. Binary Trees (38)
+  ["Binary Trees","Binary Tree Introduction","Easy",""],
+  ["Binary Trees","Preorder Traversal","Easy","144"],
+  ["Binary Trees","Inorder Traversal","Easy","94"],
+  ["Binary Trees","Post-order Traversal","Easy","145"],
+  ["Binary Trees","Level Order Traversal","Easy","102"],
+  ["Binary Trees","Iterative Pre-order","Easy",""],
+  ["Binary Trees","Iterative Post-order (2 stacks)","Medium",""],
+  ["Binary Trees","Iterative Post-order (1 stack)","Medium",""],
+  ["Binary Trees","Iterative Inorder","Medium",""],
+  ["Binary Trees","Right/Left View of BT","Easy","199"],
+  ["Binary Trees","Bottom View of BT","Medium",""],
+  ["Binary Trees","Top View of BT","Medium",""],
+  ["Binary Trees","Vertical Order Traversal","Hard","987"],
+  ["Binary Trees","Root to Node Path","Medium",""],
+  ["Binary Trees","Max Width of BT","Medium","662"],
+  ["Binary Trees","Level Order Line by Line","Easy","102"],
+  ["Binary Trees","Height of BT","Easy","104"],
+  ["Binary Trees","Diameter of BT","Easy","543"],
+  ["Binary Trees","Check if BT is Height-Balanced","Easy","110"],
+  ["Binary Trees","Max Path Sum","Hard","124"],
+  ["Binary Trees","Check if two trees are identical","Easy","100"],
+  ["Binary Trees","Zig-Zag Traversal","Medium","103"],
+  ["Binary Trees","Boundary Traversal of BT","Medium",""],
+  ["Binary Trees","Maximum Sum of Non-Adjacent Nodes","Medium",""],
+  ["Binary Trees","Count nodes in Complete BT","Medium","222"],
+  ["Binary Trees","Requirements needed to construct Unique BT","Medium",""],
+  ["Binary Trees","Construct BT from Inorder and Preorder","Hard","105"],
+  ["Binary Trees","Construct BT from Inorder and Postorder","Hard","106"],
+  ["Binary Trees","Serialize and Deserialize BT","Hard","297"],
+  ["Binary Trees","Morris Inorder Traversal","Hard",""],
+  ["Binary Trees","Morris Preorder Traversal","Hard",""],
+  ["Binary Trees","Flatten BT to Linked List","Medium","114"],
+  ["Binary Trees","Check if BT is Mirror","Easy","101"],
+  ["Binary Trees","Check for Children Sum Property","Medium",""],
+  ["Binary Trees","Lowest Common Ancestor of BT","Medium","236"],
+  ["Binary Trees","Maximum Difference between Node and Ancestor","Medium","1026"],
+  ["Binary Trees","Kth Ancestor of a Node","Hard",""],
+  ["Binary Trees","Minimum time to BURN the Binary Tree from a node","Hard",""],
+  // 14. BST (16)
+  ["BST","Search in BST","Easy","700"],
+  ["BST","Floor in BST","Medium",""],
+  ["BST","Ceil in BST","Medium",""],
+  ["BST","Insert into BST","Medium","701"],
+  ["BST","Delete in BST","Medium","450"],
+  ["BST","Kth Smallest in BST","Medium","230"],
+  ["BST","Kth Largest in BST","Medium",""],
+  ["BST","Validate BST","Medium","98"],
+  ["BST","LCA of BST","Easy","235"],
+  ["BST","Construct BST from Preorder","Medium","1008"],
+  ["BST","Inorder Successor of BST","Medium","285"],
+  ["BST","BST Iterator","Medium","173"],
+  ["BST","Two Sum in BST","Easy","653"],
+  ["BST","Recover BST","Hard","99"],
+  ["BST","Largest BST in BT","Hard",""],
+  ["BST","Two Sum BST (sorted output)","Medium",""],
+  // 15. Graphs (53)
+  ["Graphs","Graph and Types","Easy",""],
+  ["Graphs","Graph Representation (C++ / Java)","Easy",""],
+  ["Graphs","Connected Components","Easy",""],
+  ["Graphs","BFS Traversal","Easy",""],
+  ["Graphs","DFS Traversal","Easy",""],
+  ["Graphs","Number of Provinces","Easy","547"],
+  ["Graphs","Number of Islands","Medium","200"],
+  ["Graphs","Flood Fill","Easy","733"],
+  ["Graphs","Rotten Oranges","Medium","994"],
+  ["Graphs","Detect Cycle in Undirected Graph (BFS)","Medium",""],
+  ["Graphs","Detect Cycle in Undirected Graph (DFS)","Medium",""],
+  ["Graphs","Distance of Nearest Cell with 1","Medium","542"],
+  ["Graphs","Surrounded Regions","Medium","130"],
+  ["Graphs","Number of Enclaves","Medium","1020"],
+  ["Graphs","Word Ladder I","Hard","127"],
+  ["Graphs","Word Ladder II","Hard","126"],
+  ["Graphs","Number of Distinct Islands","Medium",""],
+  ["Graphs","Bipartite Graph (BFS)","Medium","785"],
+  ["Graphs","Detect Cycle in Directed Graph (DFS)","Medium",""],
+  ["Graphs","Topological Sort (DFS)","Medium",""],
+  ["Graphs","Topological Sort (Kahn's BFS)","Medium",""],
+  ["Graphs","Detect Cycle in Directed Graph (Kahn's)","Medium",""],
+  ["Graphs","Course Schedule I","Medium","207"],
+  ["Graphs","Course Schedule II","Medium","210"],
+  ["Graphs","Find Eventual Safe States","Medium","802"],
+  ["Graphs","Alien Dictionary","Hard",""],
+  ["Graphs","Shortest Path in Undirected Graph (BFS)","Medium",""],
+  ["Graphs","Shortest Path in DAG (Topo Sort)","Medium",""],
+  ["Graphs","Dijkstra's Algorithm (PQ)","Medium",""],
+  ["Graphs","Dijkstra's Algorithm (Set)","Medium",""],
+  ["Graphs","Shortest Path in Binary Matrix","Medium","1091"],
+  ["Graphs","Path With Minimum Effort","Medium","1631"],
+  ["Graphs","Cheapest Flights Within K Stops","Medium","787"],
+  ["Graphs","Network Delay Time","Medium","743"],
+  ["Graphs","Number of Ways to Arrive at Destination","Medium","1976"],
+  ["Graphs","Minimum Multiplications to Reach End","Medium",""],
+  ["Graphs","Bellman Ford Algorithm","Medium",""],
+  ["Graphs","Floyd Warshall Algorithm","Hard",""],
+  ["Graphs","Find City with Smallest Number of Neighbors","Medium","1334"],
+  ["Graphs","Minimum Spanning Tree (Prim's)","Medium",""],
+  ["Graphs","Minimum Spanning Tree (Kruskal's)","Medium",""],
+  ["Graphs","Number of Operations to Make Network Connected","Medium","1319"],
+  ["Graphs","Most Stones Removed with Same Row/Column","Medium","947"],
+  ["Graphs","Accounts Merge","Hard","721"],
+  ["Graphs","Number of Islands II (Online)","Hard","305"],
+  ["Graphs","Making Large Island","Hard","827"],
+  ["Graphs","Swim in Rising Water","Hard","778"],
+  ["Graphs","Strongly Connected Components (Kosaraju)","Hard",""],
+  ["Graphs","Bridges in Graph","Hard",""],
+  ["Graphs","Articulation Point","Hard",""],
+  ["Graphs","Minimum Score of Path (XOR)","Hard","2492"],
+  ["Graphs","Remove Max Edges to Keep Graph Connected","Hard","1579"],
+  ["Graphs","Satisfiability of Equality Equations","Medium","990"],
+  // 16. Dynamic Programming (55)
+  ["DP","Climbing Stairs","Easy","70"],
+  ["DP","Frog Jump","Easy",""],
+  ["DP","Frog Jump with K distances","Medium",""],
+  ["DP","Maximum Sum of Non-Adjacent Elements","Medium","198"],
+  ["DP","House Robber II","Medium","213"],
+  ["DP","Ninja's Training","Medium",""],
+  ["DP","Grid Unique Paths","Medium","62"],
+  ["DP","Grid Unique Paths II","Medium","63"],
+  ["DP","Minimum Path Sum in Grid","Medium","64"],
+  ["DP","Minimum Path Sum in Triangle","Medium","120"],
+  ["DP","Minimum Falling Path Sum","Medium","931"],
+  ["DP","Cherry Pickup II","Hard","1463"],
+  ["DP","Subset Sum equals Target","Medium",""],
+  ["DP","Partition Equal Subset Sum","Medium","416"],
+  ["DP","Partition Set Into 2 Subsets Minimum Diff","Hard",""],
+  ["DP","Count Subsets with Sum K","Medium",""],
+  ["DP","Count Partitions with Given Difference","Medium",""],
+  ["DP","0/1 Knapsack","Medium",""],
+  ["DP","Coin Change (Min coins)","Medium","322"],
+  ["DP","Coin Change II (Count ways)","Medium","518"],
+  ["DP","Unbounded Knapsack","Medium",""],
+  ["DP","Rod Cutting Problem","Medium",""],
+  ["DP","Longest Common Subsequence","Medium","1143"],
+  ["DP","Print Longest Common Subsequence","Medium",""],
+  ["DP","Longest Common Substring","Medium",""],
+  ["DP","Longest Palindromic Subsequence","Medium","516"],
+  ["DP","Minimum Insertions to Make String Palindrome","Medium","1312"],
+  ["DP","Minimum Insertions/Deletions to Convert String","Medium","583"],
+  ["DP","Shortest Common Supersequence","Hard","1092"],
+  ["DP","Distinct Subsequences","Hard","115"],
+  ["DP","Edit Distance","Hard","72"],
+  ["DP","Wildcard Matching","Hard","44"],
+  ["DP","Best Time to Buy and Sell Stock (k=2)","Hard","123"],
+  ["DP","Best Time to Buy/Sell with Cooldown","Medium","309"],
+  ["DP","Best Time to Buy/Sell with Fee","Medium","714"],
+  ["DP","Buy/Sell Stock with At most K transactions","Hard","188"],
+  ["DP","Matrix Chain Multiplication","Hard",""],
+  ["DP","Minimum Cost to Cut Stick","Hard","1547"],
+  ["DP","Burst Balloons","Hard","312"],
+  ["DP","Palindrome Partitioning II","Hard","132"],
+  ["DP","Partition Array for Max Sum","Medium","1043"],
+  ["DP","Evaluate Boolean Expression to True","Hard",""],
+  ["DP","Longest Increasing Subsequence","Medium","300"],
+  ["DP","Print LIS","Medium",""],
+  ["DP","Largest Divisible Subset","Medium","368"],
+  ["DP","Longest String Chain","Medium","1048"],
+  ["DP","Longest Bitonic Subsequence","Medium",""],
+  ["DP","Number of LIS","Medium","673"],
+  ["DP","Maximum Rectangle (DP + Stack)","Hard","85"],
+  ["DP","Count Square Submatrices","Medium","1277"],
+  ["DP","Number of Ways to Form a Target String","Hard","1639"],
+  ["DP","Frog Jump (non-uniform)","Hard","403"],
+  ["DP","Word Break","Medium","139"],
+  ["DP","Word Break II","Hard","140"],
+  ["DP","Count Ways to Build Good Strings","Medium","2466"],
+  // 17. Tries (7)
+  ["Tries","Implement Trie","Medium","208"],
+  ["Tries","Implement Trie II","Medium",""],
+  ["Tries","Longest String with All Prefixes","Medium",""],
+  ["Tries","Number of Distinct Substrings","Hard",""],
+  ["Tries","Power Set (Bitmasking)","Medium",""],
+  ["Tries","Maximum XOR of Two Numbers","Medium","421"],
+  ["Tries","Maximum XOR with an Element from Array","Hard","1707"],
+  // 18. Advanced Strings (9)
+  ["Adv. Strings","Z-Function / Z-Algorithm","Hard",""],
+  ["Adv. Strings","KMP Algorithm / LPS Array","Hard","28"],
+  ["Adv. Strings","Shortest Palindrome","Hard","214"],
+  ["Adv. Strings","Longest Happy Prefix","Hard","1392"],
+  ["Adv. Strings","Count Palindromic Substrings","Medium","647"],
+  ["Adv. Strings","Count Palindromic Subsequences","Hard","730"],
+  ["Adv. Strings","Minimum Characters to Make String Palindrome","Hard",""],
+  ["Adv. Strings","String Matching in Array","Easy","1408"],
+  ["Adv. Strings","Count of Anagrams","Medium",""],
+];
+
+// ═══════════════════════════════════════════════════════════════════
+// GITHUB GIST SYNC
+// ═══════════════════════════════════════════════════════════════════
+const GIST_FILENAME = "dsa-tracker-progress.json";
+const LS_TOKEN = "dsa_gh_token";
+const LS_GIST  = "dsa_gh_gist";
+const LS_DATA  = "dsa_local_data";
+
+let ghToken = "";
+let gistId  = "";
+let syncTimer = null;
+
+function setSyncStatus(state, msg) {
+  const el = document.getElementById("sync-status");
+  el.className = "sync-status " + state;
+  el.textContent = msg;
+}
+
+async function gistLoad() {
+  setSyncStatus("syncing", "loading...");
+  try {
+    const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+      headers: { Authorization: `token ${ghToken}`, Accept: "application/vnd.github.v3+json" }
+    });
+    if (!res.ok) throw new Error("Fetch failed: " + res.status);
+    const data = await res.json();
+    const content = data.files[GIST_FILENAME]?.content;
+    if (content) {
+      const parsed = JSON.parse(content);
+      localStorage.setItem(LS_DATA, JSON.stringify(parsed));
+      setSyncStatus("saved", "✓ loaded");
+      return parsed;
+    }
+    setSyncStatus("saved", "✓ connected");
+    return {};
+  } catch(e) {
+    setSyncStatus("err", "load error");
+    console.error(e);
+    return JSON.parse(localStorage.getItem(LS_DATA) || "{}");
+  }
+}
+
+async function gistSave(dataObj) {
+  setSyncStatus("syncing", "saving...");
+  try {
+    const body = {
+      description: "DSA Tracker Progress — Striver A2Z",
+      files: { [GIST_FILENAME]: { content: JSON.stringify(dataObj, null, 2) } }
+    };
+    let res;
+    if (!gistId) {
+      // Create new gist
+      body.public = false;
+      res = await fetch("https://api.github.com/gists", {
+        method: "POST",
+        headers: { Authorization: `token ${ghToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const json = await res.json();
+      gistId = json.id;
+      localStorage.setItem(LS_GIST, gistId);
+      toast(`✓ Gist created! Your Gist ID: ${gistId} — save this for future logins.`, 8000);
+    } else {
+      res = await fetch(`https://api.github.com/gists/${gistId}`, {
+        method: "PATCH",
+        headers: { Authorization: `token ${ghToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+    }
+    if (!res.ok) throw new Error("Save failed: " + res.status);
+    localStorage.setItem(LS_DATA, JSON.stringify(dataObj));
+    setSyncStatus("saved", "✓ saved");
+  } catch(e) {
+    setSyncStatus("err", "save error");
+    console.error(e);
+  }
+}
+
+function scheduleSave() {
+  clearTimeout(syncTimer);
+  setSyncStatus("syncing", "unsaved...");
+  syncTimer = setTimeout(() => {
+    gistSave(buildSaveData());
+  }, 2000); // debounce 2 seconds
+}
+
+function buildSaveData() {
+  const obj = {};
+  problems.forEach(p => { obj[p.key] = { status: p.status, dayOffset: p.dayOffset }; });
+  return obj;
+}
+
+async function forcSync() {
+  clearTimeout(syncTimer);
+  await gistSave(buildSaveData());
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SETUP
+// ═══════════════════════════════════════════════════════════════════
+async function handleSetup() {
+  const token = document.getElementById("inp-token").value.trim();
+  const gist  = document.getElementById("inp-gist").value.trim();
+  const errEl = document.getElementById("setup-err");
+  errEl.style.display = "none";
+
+  if (!token) { errEl.textContent = "Please enter your GitHub token."; errEl.style.display = "block"; return; }
+
+  // Validate token with a quick API call
+  setSyncStatus("syncing", "connecting...");
+  try {
+    const res = await fetch("https://api.github.com/user", {
+      headers: { Authorization: `token ${token}` }
+    });
+    if (!res.ok) throw new Error("Invalid token");
+    const user = await res.json();
+
+    ghToken = token;
+    gistId  = gist;
+    localStorage.setItem(LS_TOKEN, token);
+    localStorage.setItem(LS_GIST, gist);
+
+    document.getElementById("setup-screen").style.display = "none";
+    document.getElementById("app-screen").style.display  = "block";
+
+    let savedData = {};
+    if (gistId) {
+      savedData = await gistLoad();
+    } else {
+      savedData = JSON.parse(localStorage.getItem(LS_DATA) || "{}");
+      setSyncStatus("saved", "✓ connected");
+    }
+
+    initApp(savedData);
+    toast(`Welcome back! Logged in as @${user.login}`);
+  } catch(e) {
+    errEl.textContent = "Could not connect. Check your token and try again.";
+    errEl.style.display = "block";
+  }
+}
+
+function logout() {
+  if (!confirm("Disconnect? Your progress is saved in your Gist — you won't lose anything.")) return;
+  localStorage.removeItem(LS_TOKEN);
+  localStorage.removeItem(LS_GIST);
+  location.reload();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// APP LOGIC
+// ═══════════════════════════════════════════════════════════════════
+const today = new Date(); today.setHours(0,0,0,0);
+let problems = [];
+
+function buildSchedule(saved) {
+  const em   = RAW.filter(r => r[2] !== "Hard");
+  const hard = RAW.filter(r => r[2] === "Hard");
+  return [...em, ...hard].map((r, idx) => {
+    const defaultDay = Math.floor(idx / 2);
+    const key = r[0] + "||" + r[1];
+    const s = saved[key] || {};
+    return {
+      topic: r[0], name: r[1], diff: r[2], lc: r[3], key,
+      status: s.status || "To-Do",
+      dayOffset: s.dayOffset === undefined ? defaultDay : s.dayOffset
+    };
+  });
+}
+
+function initApp(savedData) {
+  problems = buildSchedule(savedData);
+
+  // Populate topic filter
+  const ft = document.getElementById("ft");
+  [...new Set(RAW.map(r => r[0]))].forEach(t => {
+    const o = document.createElement("option"); o.value = t; o.textContent = t; ft.appendChild(o);
+  });
+
+  render();
+}
+
+function getDay(p) { const d = new Date(today); d.setDate(d.getDate() + p.dayOffset); return d; }
+function dateStr(d) { return d.toLocaleDateString("en-IN", { weekday:"short", day:"2-digit", month:"short", year:"numeric" }); }
+
+const DS = {
+  Easy:   "background:var(--easy);color:var(--easy-t)",
+  Medium: "background:var(--medium);color:var(--medium-t)",
+  Hard:   "background:var(--hard);color:var(--hard-t)"
+};
+const DC = { Easy:"ce", Medium:"cm", Hard:"ch" };
+
+let openDays = new Set([today.toISOString().slice(0,10)]);
+
+function render() {
+  const fd = document.getElementById("fd").value;
+  const fs = document.getElementById("fs").value;
+  const ft = document.getElementById("ft").value;
+
+  const done  = problems.filter(p => p.status === "Done").length;
+  const total = problems.length;
+  const left  = total - done;
+  document.getElementById("s-done").textContent = done;
+  document.getElementById("s-left").textContent = left;
+  document.getElementById("s-days").textContent = Math.ceil(left / 2) + "d";
+  document.getElementById("s-pct").textContent  = Math.round(done / total * 100) + "%";
+  document.getElementById("prog").style.width   = Math.round(done / total * 100) + "%";
+
+  const filtered = problems.filter(p => {
+    if (fd && p.diff !== fd) return false;
+    if (fs && p.status !== fs) return false;
+    if (ft && p.topic !== ft) return false;
+    return true;
+  });
+
+  const dayMap = {};
+  filtered.forEach(p => {
+    const k = getDay(p).toISOString().slice(0, 10);
+    if (!dayMap[k]) dayMap[k] = { date: getDay(p), probs: [] };
+    dayMap[k].probs.push(p);
+  });
+  const days = Object.entries(dayMap).sort((a, b) => a[0].localeCompare(b[0]));
+
+  const list = document.getElementById("list");
+  if (!days.length) { list.innerHTML = '<div class="empty">No problems match your filters.</div>'; return; }
+
+  let gi = 0;
+  list.innerHTML = days.map(([dk, { date, probs }], di) => {
+    const isOpen   = openDays.has(dk);
+    const doneCnt  = probs.filter(p => p.status === "Done").length;
+    const allDone  = doneCnt === probs.length;
+    const isToday  = dk === today.toISOString().slice(0, 10);
+    const diffs    = [...new Set(probs.map(p => p.diff))];
+    const chips    = diffs.map(d => `<span class="chip ${DC[d]}">${d}</span>`).join(" ");
+
+    const rows = probs.map(p => {
+      gi++;
+      const nameEl = p.lc
+        ? `<a href="https://leetcode.com/problems/problem-${p.lc}" target="_blank" rel="noopener">${p.name}<span class="lc-tag">LC↗</span></a>`
+        : p.name;
+      return `<div class="prob-row${p.status==="Done"?" is-done":""}">
+        <div class="pn">${gi}</div>
+        <div class="pname">${nameEl}</div>
+        <div class="ptopic">${p.topic}</div>
+        <div class="pdiff"><span style="${DS[p.diff]}">${p.diff}</span></div>
+        <div class="pstatus">
+          <select data-key="${p.key}" onchange="setSt(this)">
+            ${["To-Do","Solving","Done","Revisit"].map(s=>`<option${p.status===s?" selected":""}>${s}</option>`).join("")}
+          </select>
+        </div>
+        <div class="pacts">
+          <button class="ibtn" data-key="${p.key}" data-d="1" onclick="shiftOne(this)">+1d</button>
+          <button class="ibtn" data-key="${p.key}" data-d="-1" onclick="shiftOne(this)">-1d</button>
+        </div>
+      </div>`;
+    }).join("");
+
+    return `<div class="day-block" id="day-${dk}">
+      <div class="day-header${isToday?" today-hdr":""}" onclick="toggleDay('${dk}')">
+        <div class="day-label">
+          Day ${di+1}${isToday?' <span class="chip cm">Today</span>':''}${allDone?' <span class="chip cd">✓ All done</span>':''}
+        </div>
+        <div style="display:flex;gap:4px">${chips}</div>
+        <div class="day-date">${dateStr(date)}</div>
+        <div class="day-cnt">${doneCnt}/${probs.length}</div>
+        <div class="day-toggle">${isOpen ? "▲" : "▼"}</div>
+      </div>
+      <div class="day-body${isOpen?" open":""}">${rows}</div>
+    </div>`;
+  }).join("");
+}
+
+function toggleDay(dk) {
+  if (openDays.has(dk)) openDays.delete(dk); else openDays.add(dk);
+  render();
+}
+function expandAll()  { problems.forEach(p => openDays.add(getDay(p).toISOString().slice(0,10))); render(); }
+function collapseAll(){ openDays.clear(); render(); }
+
+function setSt(el) {
+  const p = problems.find(x => x.key === el.dataset.key);
+  if (p) { p.status = el.value; scheduleSave(); render(); }
+}
+
+function shiftOne(el) {
+  const p = problems.find(x => x.key === el.dataset.key);
+  if (p) { p.dayOffset = Math.max(0, p.dayOffset + parseInt(el.dataset.d)); scheduleSave(); render(); }
+}
+
+function shiftUnfinished() {
+  const todayDk = today.toISOString().slice(0, 10);
+  const dayMap = {};
+  problems.forEach(p => {
+    const k = getDay(p).toISOString().slice(0, 10);
+    if (!dayMap[k]) dayMap[k] = [];
+    dayMap[k].push(p);
+  });
+  const todayProbs = dayMap[todayDk] || [];
+  const unfinished = todayProbs.filter(p => p.status !== "Done");
+  if (!unfinished.length) { toast("All done for today! Great work! 🎉"); return; }
+
+  // Push unfinished + all future days by 1
+  unfinished.forEach(p => p.dayOffset += 1);
+  const futureDays = Object.entries(dayMap).filter(([dk]) => dk > todayDk);
+  futureDays.forEach(([, probs]) => probs.forEach(p => p.dayOffset += 1));
+
+  scheduleSave(); render();
+  toast(`Pushed ${unfinished.length} problem(s) + all future days forward by 1 day.`);
+}
+
+let toastTimer;
+function toast(msg, duration = 4000) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.style.display = "none", duration);
+}
+
+// ── Auto-login if credentials already stored ──────────────────────
+window.addEventListener("DOMContentLoaded", () => {
+  const t = localStorage.getItem(LS_TOKEN);
+  const g = localStorage.getItem(LS_GIST);
+  if (t) {
+    document.getElementById("inp-token").value = t;
+    document.getElementById("inp-gist").value  = g || "";
+    // auto-trigger login
+    handleSetup();
+  }
+});
+</script>
+</body>
+</html>
